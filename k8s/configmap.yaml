@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: library-config
+data:
+  DB_HOST: "devproject1.c92e6g6ucbz8.ap-south-1.rds.amazonaws.com"
+  DB_NAME: "librarydb"
+  DB_USER: "libraryuser"

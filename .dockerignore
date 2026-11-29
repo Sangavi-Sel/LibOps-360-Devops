@@ -1,0 +1,8 @@
+.env*
+venv/
+.git/
+__pycache__/
+*.pyc
+librarydb_backup.sql*
+k8s/secret.yaml
+.pytest_cache/
