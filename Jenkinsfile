@@ -1,3 +1,4 @@
+
 pipeline {
     agent { label 'built-in' }
 
@@ -6,8 +7,9 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'sangavi17/libraryimage'
-        IMAGE_TAG = "${BUILD_NUMBER}"
+        IMAGE = "sangavi17/libraryimage"
+        TAG = "v${BUILD_NUMBER}"
+        DOCKER_CONFIG = "${WORKSPACE}/.docker-auth"
     }
 
     stages {
@@ -18,51 +20,78 @@ pipeline {
             }
         }
 
-        stage('Docker Build') {
-            steps {
-                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG .'
-            }
-        }
-
-        stage('Docker Login and Push') {
+        stage('Docker Login') {
             steps {
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKER_USER',
-                        passwordVariable: 'DOCKER_TOKEN'
+                        usernameVariable: 'DOCKER_USERNAME',
+                        passwordVariable: 'DOCKER_PASSWORD'
                     )
                 ]) {
                     sh '''
                         set +x
-                        export DOCKER_CONFIG=$(mktemp -d)
-                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+                        mkdir -p "$DOCKER_CONFIG"
+                        chmod 700 "$DOCKER_CONFIG"
 
-                        echo "$DOCKER_TOKEN" | docker login \
-                            -u "$DOCKER_USER" --password-stdin
-
-                        docker push $IMAGE_NAME:$IMAGE_TAG
-                        docker logout
+                        echo "$DOCKER_PASSWORD" | docker login \
+                            -u "$DOCKER_USERNAME" \
+                            --password-stdin
                     '''
                 }
             }
         }
 
-        stage('Kubernetes Deployment') {
+        stage('Build Image') {
+            steps {
+                sh '''
+                    docker build -t ${IMAGE}:${TAG} .
+                '''
+            }
+        }
+
+        stage('Push Image') {
+            steps {
+                sh '''
+                    docker push ${IMAGE}:${TAG}
+                '''
+            }
+        }
+
+        stage('Verify Secret') {
+            steps {
+                sh '''
+                    kubectl get secret library-secret
+                '''
+            }
+        }
+
+        stage('Deploy Kubernetes') {
             steps {
                 sh '''
                     kubectl apply -f k8s/configmap.yaml
                     kubectl apply -f k8s/service.yaml
                     kubectl apply -f k8s/ingress.yaml
+                '''
+            }
+        }
 
+        stage('Update Image') {
+            steps {
+                sh '''
                     kubectl set image --local \
                         -f k8s/deployment.yaml \
-                        library-container=$IMAGE_NAME:$IMAGE_TAG \
+                        library-container=${IMAGE}:${TAG} \
                         -o yaml | kubectl apply -f -
+                '''
+            }
+        }
 
-                    kubectl rollout status \
-                        deployment/library-deployment \
-                        --timeout=300s
+        stage('Rollout Status') {
+            steps {
+                sh '''
+                    kubectl rollout status deployment/library-deployment \
+                        --timeout=5m
                 '''
             }
         }
@@ -81,11 +110,18 @@ pipeline {
 
     post {
         success {
-            echo 'Application deployed successfully!'
+            echo "Deployment successful: ${IMAGE}:${TAG}"
         }
 
         failure {
-            echo 'Pipeline failed. Check console output.'
+            echo "Deployment failed"
+        }
+
+        always {
+            sh '''
+                docker logout || true
+                rm -rf "$DOCKER_CONFIG"
+            '''
         }
     }
 }
