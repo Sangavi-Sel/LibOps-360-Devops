@@ -9,7 +9,6 @@ pipeline {
     environment {
         IMAGE = "sangavi17/libraryimage"
         TAG = "v${BUILD_NUMBER}"
-        DOCKER_CONFIG = "${WORKSPACE}/.docker-auth"
     }
 
     stages {
@@ -20,7 +19,13 @@ pipeline {
             }
         }
 
-        stage('Docker Login') {
+        stage('Build Image') {
+            steps {
+                sh 'docker build -t ${IMAGE}:${TAG} .'
+            }
+        }
+
+        stage('Push Image') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -31,38 +36,23 @@ pipeline {
                 ]) {
                     sh '''
                         set +x
-                        mkdir -p "$DOCKER_CONFIG"
-                        chmod 700 "$DOCKER_CONFIG"
+                        export DOCKER_CONFIG=$(mktemp -d)
+                        trap 'rm -rf "$DOCKER_CONFIG"' EXIT
 
                         echo "$DOCKER_PASSWORD" | docker login \
-                            -u "$DOCKER_USERNAME" \
-                            --password-stdin
+                            -u "$DOCKER_USERNAME" --password-stdin
+
+                        docker push ${IMAGE}:${TAG}
+
+                        docker logout
                     '''
                 }
             }
         }
 
-        stage('Build Image') {
-            steps {
-                sh '''
-                    docker build -t ${IMAGE}:${TAG} .
-                '''
-            }
-        }
-
-        stage('Push Image') {
-            steps {
-                sh '''
-                    docker push ${IMAGE}:${TAG}
-                '''
-            }
-        }
-
         stage('Verify Secret') {
             steps {
-                sh '''
-                    kubectl get secret library-secret
-                '''
+                sh 'kubectl get secret library-secret'
             }
         }
 
@@ -87,10 +77,20 @@ pipeline {
             }
         }
 
+        stage('Configure HPA') {
+            steps {
+                sh '''
+                    kubectl apply -f k8s/hpa.yaml
+                    kubectl get hpa
+                '''
+            }
+        }
+
         stage('Rollout Status') {
             steps {
                 sh '''
-                    kubectl rollout status deployment/library-deployment \
+                    kubectl rollout status \
+                        deployment/library-deployment \
                         --timeout=5m
                 '''
             }
@@ -99,10 +99,13 @@ pipeline {
         stage('Verification') {
             steps {
                 sh '''
+                    kubectl get nodes
                     kubectl get deployments
                     kubectl get pods -o wide
                     kubectl get svc
                     kubectl get ingress
+                    kubectl get hpa
+                    kubectl top pods
                 '''
             }
         }
@@ -111,17 +114,11 @@ pipeline {
     post {
         success {
             echo "Deployment successful: ${IMAGE}:${TAG}"
+            echo "HPA autoscaling configured successfully"
         }
 
         failure {
-            echo "Deployment failed"
-        }
-
-        always {
-            sh '''
-                docker logout || true
-                rm -rf "$DOCKER_CONFIG"
-            '''
+            echo "Deployment failed. Check Jenkins console output."
         }
     }
 }

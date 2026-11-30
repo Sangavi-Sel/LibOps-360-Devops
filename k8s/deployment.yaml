@@ -3,7 +3,6 @@ kind: Deployment
 metadata:
   name: library-deployment
 spec:
-  replicas: 2
   selector:
     matchLabels:
       app: library
@@ -14,7 +13,7 @@ spec:
     spec:
       containers:
         - name: library-container
-          image: sangavi17/libraryimage:v1
+          image: sangavi17/libraryimage:v2
           imagePullPolicy: Always
           ports:
             - containerPort: 5000
@@ -23,3 +22,10 @@ spec:
                 name: library-config
             - secretRef:
                 name: library-secret
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
