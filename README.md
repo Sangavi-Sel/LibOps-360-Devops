@@ -1,64 +1,127 @@
-LibOps-360 | End-to-End DevOps Project
-An end-to-end DevOps implementation of a Python Flask Library Management System, deployed on AWS using containerization, Kubernetes orchestration and automated CI/CD.
-🌐 Interactive Demo
-Explore LibOps-360
-The GitHub Pages demo uses sample data and browser storage. It remains accessible when the original AWS infrastructure is stopped.
+# LibOps-360 | End-to-End DevOps Automation
 
-Technology Stack
-Category	Technologies
-AWS	EC2, RDS MySQL, Route 53, VPC, Security Groups
-Operating System	Linux (Ubuntu)
-Containerization	Docker, Docker Hub
-Orchestration	Kubernetes, kubeadm, containerd, Calico
-CI/CD	Jenkins, Git, GitHub, Webhooks
-Networking	Nginx, Kubernetes Ingress, Services
-Application	Python, Flask, Gunicorn, MySQL
-Monitoring & Scaling	Metrics Server, Horizontal Pod Autoscaler
-Architecture
+A Python Flask Library Management System deployed on AWS using Linux, Docker, Kubernetes and automated Jenkins CI/CD.
+
+**[Live Interactive Demo](https://sangavi-sel.github.io/LibOps-360-Devops/)** · **[Source Code](https://github.com/Sangavi-Sel/LibOps-360-Devops)**
+
+> The GitHub Pages demo uses sample data and browser storage, independently of the original AWS infrastructure.
+
+## AWS Services Used
+
+| Service | Implementation |
+|---|---|
+| Amazon EC2 | Ubuntu control-plane and worker nodes; Jenkins and Nginx hosting |
+| Amazon RDS | Private MySQL database for persistent application data |
+| Amazon Route 53 | DNS A record for the custom application domain |
+| Amazon VPC | Network connectivity between EC2 and RDS |
+| Security Groups | Controlled SSH, HTTP, Jenkins, Kubernetes and database access |
+| Amazon EBS | EC2 instance storage |
+
+## DevOps Tools & Implementation
+
+| Tool | Purpose |
+|---|---|
+| Linux (Ubuntu) | Server administration, SSH, systemd and troubleshooting |
+| Git & GitHub | Version control, source repository and webhook triggers |
+| Docker & Docker Hub | Container image builds, versioned tags and image publishing |
+| Jenkins | Automated checkout, build, push, deployment and verification |
+| Kubernetes | Multi-node cluster, rolling deployments and self-healing |
+| kubeadm, containerd, Calico | Cluster setup, container runtime and pod networking |
+| Deployment, Service, Ingress | Application replicas, internal networking and HTTP routing |
+| ConfigMap & Secret | Database configuration and credentials |
+| Metrics Server & HPA | CPU monitoring and automatic scaling from 2 to 5 pods |
+| Nginx | Reverse proxy for application access |
+| Python, Flask, Gunicorn, MySQL | Application, WSGI server and database |
+| GitHub Pages | Independent interactive portfolio demo |
+
+## Architecture
+
 ```mermaid
-flowchart TD
-    A[GitHub] -->|Webhook| B[Jenkins on EC2]
-    B -->|Build and push| C[Docker Hub]
-    B -->|Deploy| D[Kubernetes Cluster]
-    C -->|Pull image| D
-    U[Browser] -. DNS lookup .-> R[Route 53]
-    U -->|HTTP| N[Nginx on EC2]
-    N --> I[Ingress Controller]
-    I --> S[ClusterIP Service]
-    S --> P[Flask / Gunicorn Pods]
-    D --> P
-    H[HPA: 2-5 replicas] --> P
-    P --> DB[AWS RDS MySQL]
+flowchart LR
+    G[GitHub] -->|Webhook| J[Jenkins]
+    J -->|Build / Push| D[Docker Hub]
+    D -->|Pull| K[Kubernetes on EC2]
+    J -->|Deploy| K
+    K --> R[RDS MySQL]
 ```
-Key Implementations
-- Automated Docker image builds, publishing and Kubernetes rolling deployments using Jenkins and GitHub Webhooks.
-- Configured a multi-node Kubernetes cluster with Deployments, Services, Ingress, ConfigMaps and Secrets.
-- Tested CPU-based HPA scaling from 2 to 5 replicas and automatic pod replacement (self-healing).
-- Configured Nginx reverse proxy, Route 53 DNS and RDS MySQL connectivity.
-Useful Commands
-# Linux service status
-sudo systemctl status jenkins nginx kubelet containerd
 
-# Docker images
-docker images
+**Application access:** Browser → Nginx → Ingress → ClusterIP Service → Flask Pods → RDS MySQL. Route 53 resolves the custom domain to the EC2 public IP.
 
-# Kubernetes cluster and application status
-kubectl get nodes
-kubectl get pods -o wide
-kubectl get deployments,svc,ingress
+## Key Features
 
-# Autoscaling and resource utilization
-kubectl get hpa
-kubectl top pods
+- Automated CI/CD with versioned Docker images and Kubernetes rolling deployments.
+- CPU-based HPA configured at 50% utilization, tested from 2 to 5 replicas.
+- Self-healing verified through automatic replacement of a deleted pod.
+- Private RDS connectivity and Kubernetes ConfigMap/Secret integration.
+- Custom domain routing through Route 53 and Nginx.
 
-# Deployment verification
-kubectl rollout status deployment/library-deployment
-sudo nginx -t
-Project Structure
-- app.py, database.py, templates/, static/ — Application
-- Dockerfile — Container image configuration
-- Jenkinsfile — CI/CD pipeline
-- k8s/ — Kubernetes manifests
-- docs/, screenshots/ — Documentation and project outputs
-License & Attribution
-MIT License — see the repository LICENSE file. Original application: Library Management System. LibOps-360 focuses on the DevOps and cloud deployment implementation.
+## Essential Commands
+
+### Linux & Networking
+
+```bash
+sudo systemctl status jenkins nginx kubelet containerd  # Service health
+sudo ss -tulnp                                        # Listening ports
+sudo nginx -t                                         # Validate proxy configuration
+free -h                                               # Memory usage
+df -h                                                 # Disk usage
+curl -I http://localhost                              # Check HTTP response
+```
+
+### Git & Docker
+
+```bash
+git status                                            # Working tree status
+git log --oneline -5                                   # Recent commits
+docker build -t libraryimage:local .                   # Build local image
+docker images                                         # List images
+docker ps -a                                          # List Docker containers
+```
+
+Jenkins handles versioned image publishing and deployment. Kubernetes uses containerd, so its pods do not appear in `docker ps`.
+
+### Kubernetes
+
+```bash
+kubectl get nodes -o wide                              # Cluster health
+kubectl get pods -o wide                               # Pod placement and status
+kubectl get deployments,svc,ingress                    # Application resources
+kubectl get configmap library-config                   # Application configuration
+kubectl get secret library-secret                      # Verify Secret exists
+kubectl rollout status deployment/library-deployment   # Rolling deployment status
+kubectl logs -l app=library --tail=50                   # Application logs
+kubectl get hpa                                        # Autoscaling status
+kubectl describe hpa library-hpa                       # Scaling metrics and events
+kubectl top nodes                                      # Node resource usage
+kubectl top pods                                       # Pod resource usage
+```
+
+### Database Verification
+
+```bash
+mysql -h <RDS_ENDPOINT> -u libraryuser -p
+```
+
+```sql
+SHOW DATABASES;
+USE librarydb;
+SHOW TABLES;
+```
+
+## Repository Structure
+
+```text
+LibOps-360-Devops/
+├── app.py, database.py, requirements.txt
+├── templates/, static/, sql/, tests/
+├── Dockerfile
+├── Jenkinsfile
+├── k8s/             # Kubernetes manifests
+├── docs/            # Documentation
+├── screenshots/     # Project outputs
+└── README.md
+```
+
+## License & Attribution
+
+MIT License — see LICENSE. Original application: [Library Management System](https://github.com/CHABAB23/Library-Management-System). This project focuses on the DevOps automation and AWS deployment implementation.
