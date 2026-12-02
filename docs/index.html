@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LibOps-360 | Library Management System</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    color: #263345;
+}
+header {
+    background: #212529;
+    color: white;
+    padding: 20px 5%;
+}
+header h2 { margin: 0 0 18px; }
+nav { display: flex; gap: 8px; flex-wrap: wrap; }
+nav button {
+    background: transparent;
+    color: white;
+    border: 0;
+}
+nav button:hover { background: #495057; }
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 25px;
+    min-height: 75vh;
+}
+.notice {
+    background: #e7f1ff;
+    color: #084298;
+    padding: 14px;
+    border-radius: 6px;
+    margin-bottom: 24px;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+    gap: 18px;
+    margin: 25px 0;
+}
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 2px 8px #00000012;
+    border-top: 4px solid #0d6efd;
+}
+.card h1 { font-size: 36px; margin: 12px; }
+.panel {
+    background: white;
+    padding: 22px;
+    margin: 20px 0;
+    border-radius: 8px;
+    overflow-x: auto;
+    box-shadow: 0 2px 8px #00000010;
+}
+button {
+    background: #0d6efd;
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+}
+button:hover { opacity: .85; }
+.danger { background: #dc3545; }
+.success { background: #198754; }
+input, select {
+    padding: 11px;
+    border: 1px solid #ccd2da;
+    border-radius: 5px;
+    font-size: 14px;
+    max-width: 100%;
+}
+form {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 480px;
+}
+th, td {
+    text-align: left;
+    padding: 13px;
+    border-bottom: 1px solid #e5e7eb;
+}
+th { background: #f1f3f5; }
+footer {
+    background: #212529;
+    color: white;
+    padding: 22px;
+    text-align: center;
+    line-height: 1.8;
+}
+a { color: #64b5ff; }
+</style>
+</head>
+<body>
+
+<header>
+    <h2>📚 LibOps-360 | Library Management System</h2>
+    <nav>
+        <button onclick="show('dashboard')">Dashboard</button>
+        <button onclick="show('books')">Books</button>
+        <button onclick="show('members')">Members</button>
+        <button onclick="show('loans')">Borrowing</button>
+        <button onclick="resetDemo()">Reset Demo</button>
+    </nav>
+</header>
+
+<main>
+    <div class="notice">
+        <strong>Interactive Project Demo</strong> —
+        Explore the application using sample data.
+        No backend server or AWS resources are required.
+    </div>
+    <div id="content"></div>
+</main>
+
+<footer>
+    LibOps-360 — End-to-End DevOps Project
+    <br>
+    AWS | Docker | Kubernetes | Jenkins | Nginx | Route 53
+    <br>
+    <a href="https://github.com/Sangavi-Sel/LibOps-360-Devops"
+       target="_blank" rel="noopener">View GitHub Source Code</a>
+</footer>
+
+<script>
+const key = "libops360-demo-v1";
+
+function initialData() {
+    return {
+        books: [
+            {id:1,title:"The DevOps Handbook",author:"Gene Kim"},
+            {id:2,title:"Docker Deep Dive",author:"Nigel Poulton"},
+            {id:3,title:"Kubernetes Up and Running",author:"Kelsey Hightower"},
+            {id:4,title:"Clean Code",author:"Robert C. Martin"},
+            {id:5,title:"Python Crash Course",author:"Eric Matthes"},
+            {id:6,title:"The Phoenix Project",author:"Gene Kim"}
+        ],
+        members: [
+            {id:1,name:"Arun",email:"arun@example.com"},
+            {id:2,name:"Priya",email:"priya@example.com"},
+            {id:3,name:"Rahul",email:"rahul@example.com"},
+            {id:4,name:"Divya",email:"divya@example.com"},
+            {id:5,name:"Kumar",email:"kumar@example.com"}
+        ],
+        loans: [{id:1,book:1,member:1}]
+    };
+}
+
+let data = initialData();
+try {
+    const saved = localStorage.getItem(key);
+    if (saved) data = JSON.parse(saved);
+} catch(e) {}
+
+let page = "dashboard";
+
+function save() {
+    try {
+        localStorage.setItem(key, JSON.stringify(data));
+    } catch(e) {}
+    show(page);
+}
+
+function esc(value) {
+    const el = document.createElement("div");
+    el.textContent = String(value ?? "");
+    return el.innerHTML;
+}
+
+function borrowed(id) {
+    return data.loans.some(l => l.book === id);
+}
+
+function show(name) {
+    page = name;
+    const content = document.getElementById("content");
+
+    if (name === "dashboard") {
+        const stats = [
+            ["📚","Total Books",data.books.length],
+            ["✅","Available Books",data.books.length-data.loans.length],
+            ["📕","Borrowed Books",data.loans.length],
+            ["👥","Total Members",data.members.length],
+            ["📖","Active Loans",data.loans.length]
+        ];
+
+        content.innerHTML = `
+        <h1>📚 Library Dashboard</h1>
+        <p>Welcome to the LibOps-360 Library Management System</p>
+        <div class="cards">
+        ${stats.map(s => `
+            <div class="card">
+                <span style="font-size:28px">${s[0]}</span>
+                <h1>${s[2]}</h1>
+                ${s[1]}
+            </div>`).join("")}
+        </div>
+        <div class="panel">
+            <h2>Quick Actions</h2>
+            <button onclick="show('books')">Manage Books</button>
+            <button onclick="show('members')">Manage Members</button>
+            <button onclick="show('loans')">Borrow / Return Books</button>
+        </div>
+        <div class="panel">
+            <h2>About This Project</h2>
+            <p>A Library Management System deployed using an
+            automated DevOps CI/CD pipeline on AWS.</p>
+            <p>GitHub → Jenkins → Docker Hub → Kubernetes</p>
+            <p>Original infrastructure: AWS EC2, RDS MySQL,
+            Route 53, Nginx, Kubernetes HPA and self-healing.</p>
+            <p>This static preview simulates the application
+            using JavaScript and browser storage.</p>
+        </div>`;
+    }
+
+    if (name === "books") {
+        content.innerHTML = `
+        <h1>📚 Manage Books</h1>
+        <div class="panel">
+        <form onsubmit="addBook(event)">
+            <input id="title" placeholder="Book title" required>
+            <input id="author" placeholder="Author" required>
+            <button type="submit">+ Add Book</button>
+        </form>
+        <table>
+        <thead><tr>
+            <th>ID</th><th>Title</th><th>Author</th>
+            <th>Status</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        ${data.books.map(b => `
+        <tr>
+            <td>${b.id}</td>
+            <td>${esc(b.title)}</td>
+            <td>${esc(b.author)}</td>
+            <td>${borrowed(b.id)?"Borrowed":"Available"}</td>
+            <td>
+                <button onclick="editBook(${b.id})">Edit</button>
+                <button class="danger"
+                    onclick="deleteBook(${b.id})">Delete</button>
+            </td>
+        </tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    if (name === "members") {
+        content.innerHTML = `
+        <h1>👥 Manage Members</h1>
+        <div class="panel">
+        <form onsubmit="addMember(event)">
+            <input id="memberName" placeholder="Member name" required>
+            <input id="email" type="email" placeholder="Sample email" required>
+            <button type="submit">+ Add Member</button>
+        </form>
+        <table>
+        <thead><tr>
+            <th>ID</th><th>Name</th><th>Email</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+        ${data.members.map(m => `
+        <tr>
+            <td>${m.id}</td>
+            <td>${esc(m.name)}</td>
+            <td>${esc(m.email)}</td>
+            <td>
+                <button onclick="editMember(${m.id})">Edit</button>
+                <button class="danger"
+                    onclick="deleteMember(${m.id})">Delete</button>
+            </td>
+        </tr>`).join("")}
+        </tbody></table></div>`;
+    }
+
+    if (name === "loans") {
+        content.innerHTML = `
+        <h1>📖 Borrowing & Returning</h1>
+        <div class="panel">
+        <form onsubmit="borrowBook(event)">
+            <select id="bookSelect" required>
+                <option value="">Select available book</option>
+                ${data.books.filter(b => !borrowed(b.id))
+                .map(b => `<option value="${b.id}">
+                ${esc(b.title)}</option>`).join("")}
+            </select>
+            <select id="memberSelect" required>
+                <option value="">Select member</option>
+                ${data.members.map(m => `<option value="${m.id}">
+                ${esc(m.name)}</option>`).join("")}
+            </select>
+            <button type="submit">Borrow Book</button>
+        </form>
+        <h2>Active Loans</h2>
+        <table>
+        <thead><tr>
+            <th>Book</th><th>Member</th><th>Action</th>
+        </tr></thead>
+        <tbody>
+        ${data.loans.map(l => `
+        <tr>
+            <td>${esc(data.books.find(b=>b.id===l.book)?.title)}</td>
+            <td>${esc(data.members.find(m=>m.id===l.member)?.name)}</td>
+            <td><button class="success"
+                onclick="returnBook(${l.id})">Return Book</button></td>
+        </tr>`).join("")}
+        </tbody></table></div>`;
+    }
+}
+
+function nextId(items) {
+    return Math.max(0,...items.map(i=>i.id))+1;
+}
+
+function addBook(e) {
+    e.preventDefault();
+    data.books.push({
+        id:nextId(data.books),
+        title:document.getElementById("title").value.trim(),
+        author:document.getElementById("author").value.trim()
+    });
+    save();
+}
+
+function editBook(id) {
+    const b = data.books.find(b=>b.id===id);
+    const title = prompt("Book title",b.title);
+    if (!title?.trim()) return;
+    const author = prompt("Author",b.author);
+    if (!author?.trim()) return;
+    b.title=title.trim();
+    b.author=author.trim();
+    save();
+}
+
+function deleteBook(id) {
+    if (borrowed(id)) return alert("Return this book first.");
+    if (!confirm("Delete this book?")) return;
+    data.books=data.books.filter(b=>b.id!==id);
+    save();
+}
+
+function addMember(e) {
+    e.preventDefault();
+    data.members.push({
+        id:nextId(data.members),
+        name:document.getElementById("memberName").value.trim(),
+        email:document.getElementById("email").value.trim()
+    });
+    save();
+}
+
+function editMember(id) {
+    const m=data.members.find(m=>m.id===id);
+    const name=prompt("Member name",m.name);
+    if (!name?.trim()) return;
+    const email=prompt("Sample email",m.email);
+    if (!email?.trim()) return;
+    m.name=name.trim();
+    m.email=email.trim();
+    save();
+}
+
+function deleteMember(id) {
+    if (data.loans.some(l=>l.member===id))
+        return alert("This member has active loans.");
+    if (!confirm("Delete this member?")) return;
+    data.members=data.members.filter(m=>m.id!==id);
+    save();
+}
+
+function borrowBook(e) {
+    e.preventDefault();
+    const book=Number(document.getElementById("bookSelect").value);
+    const member=Number(document.getElementById("memberSelect").value);
+    if (!book || !member || borrowed(book)) return;
+    data.loans.push({id:nextId(data.loans),book,member});
+    save();
+}
+
+function returnBook(id) {
+    data.loans=data.loans.filter(l=>l.id!==id);
+    save();
+}
+
+function resetDemo() {
+    if (!confirm("Reset all demo data?")) return;
+    data=initialData();
+    page="dashboard";
+    save();
+}
+
+show("dashboard");
+</script>
+</body>
+</html>
